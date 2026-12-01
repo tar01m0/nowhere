@@ -1,0 +1,3 @@
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js';
+const scene=new T.Scene();scene.background=new T.Color(0x302d20);scene.fog=new T.FogExp2(0x302d20,.012);const camera=new T.PerspectiveCamera(72,innerWidth/innerHeight,.035,65);camera.rotation.order='YXZ';scene.add(camera);const renderer=new T.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.append(renderer.domElement);
+export { scene,camera,renderer };
