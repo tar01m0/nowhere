@@ -1,2 +1,5 @@
 # NOWHERE handover
 Goal: single-player liminal-space FPS with immersive audiovisual feedback. Three.js 0.175.0, Vite, no server. v0.3 prototype is the baseline. Procedural assets, simple viewmodel, no enemies. Next: improve lighting, PBR materials, furniture and spatial audio; consider licensed GLB assets and ambient occlusion. Browser rendering and performance remain unverified. Keep modules independent and avoid expanding scope prematurely.
+
+## v0.4 rendering experiment
+Added separate postprocessing module with GTAOPass and OutputPass, direct-render fallback, CDN import map and resize handling. Adjusted fixture shadows, ambient fill and procedural surface bump/roughness. Materials are still generated, not scanned. Browser/WebGL and Vite build have not been verified. Next: test render path, fix any compatibility errors, introduce licensed scanned textures and believable furniture. No gameplay changes intended.
