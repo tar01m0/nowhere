@@ -1,25 +1,24 @@
-import * as T from 'https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js';
+import * as T from 'three';
 import {scene,camera} from './core.js';
-import {box} from './world.js';
+import {box,fixtures} from './world.js';
 import {mat} from './materials.js';
-scene.add(new T.HemisphereLight(0xe3dfd1,0x71654a,.48));
-const fixtures=[];
-const housing=mat(0x77766c,.6,.15), diffuser=new T.MeshStandardMaterial({color:0xf8f5de,emissive:0xfff5ce,emissiveIntensity:3.0});
-for(let x=-18;x<=18;x+=6)for(let z=-18;z<=18;z+=6){
- box(1.65,.09,.62,x,3.10,z,housing);const panel=box(1.52,.045,.52,x,3.035,z,diffuser);panel.castShadow=false;
- for(let j=-3;j<=3;j++){const grille=box(.012,.018,.51,x+j*.20,3.003,z,housing);grille.castShadow=false;}
- fixtures.push(new T.Vector3(x,2.99,z));
-}
-const lights=Array.from({length:6},(_,i)=>{
- const l=new T.SpotLight(0xfff4df,85,13,1.23,.85,2);l.castShadow=i<3;
- if(l.castShadow){l.shadow.mapSize.set(1024,1024);l.shadow.camera.near=.15;l.shadow.camera.far=13;l.shadow.bias=-.00015;l.shadow.normalBias=.018;}
- scene.add(l,l.target);return l;
+scene.add(new T.HemisphereLight(0xe0decf,0x77664a,.48));
+const housing=mat(0xaaa79b,.62,.15), trim=mat(0x55554e,.7), diffuser=new T.MeshStandardMaterial({color:0xf4f2dc,emissive:0xfff3da,emissiveIntensity:2.6});
+const dim=new T.MeshStandardMaterial({color:0x7e7c6f,roughness:.8});
+const working=fixtures.filter((p,i)=>{
+  const on=i%11!==7;
+  const f=box(1.24,.08,.58,p.x,3.075,p.z,housing);f.castShadow=false;
+  const panel=box(1.12,.035,.48,p.x,3.02,p.z,on?diffuser:dim);panel.castShadow=false;
+  for(const x of [-.58,.58]){const e=box(.035,.045,.52,p.x+x,3.015,p.z,trim);e.castShadow=false;}
+  return on;
 });
-let previousCell='';
-function updateShadows(){
- const cell=`${Math.round(camera.position.x/2)}:${Math.round(camera.position.z/2)}`;
- if(cell===previousCell)return;previousCell=cell;
- const nearest=[...fixtures].sort((a,b)=>a.distanceToSquared(camera.position)-b.distanceToSquared(camera.position));
- lights.forEach((l,i)=>{l.position.copy(nearest[i]);l.target.position.set(l.position.x,0,l.position.z);});
+const lights=Array.from({length:5},()=>{
+ const l=new T.SpotLight(0xfff1d7,57,9,1.34,.65,2);l.castShadow=true;l.shadow.mapSize.set(1024,1024);l.shadow.camera.near=.12;l.shadow.camera.far=9;l.shadow.normalBias=.025;l.shadow.bias=-.0001;scene.add(l,l.target);return l;
+});
+let last='';
+export function updateShadows(){
+ const cell=Math.floor(camera.position.x)+':'+Math.floor(camera.position.z);
+ if(cell===last)return;last=cell;
+ const nearest=[...working].sort((a,b)=>a.distanceToSquared(camera.position)-b.distanceToSquared(camera.position));
+ lights.forEach((l,i)=>{const p=nearest[i];l.position.copy(p);l.target.position.set(p.x,0,p.z);});
 }
-export { updateShadows };
