@@ -1,5 +1,6 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js';
 import {scene,camera,renderer} from './core.js';
+import {renderFrame,resizePostprocessing} from './postprocessing.js';
 import {walls} from './world.js';
 import {updateShadows} from './lighting.js';
 import {gun,flash,flashMesh} from './viewmodel.js';
@@ -49,7 +50,7 @@ function loop(){
  gun.rotation.z=T.MathUtils.lerp(gun.rotation.z,action==='inspect'?-.65:action==='recover'?.25:0,dt*12);
  camera.fov=T.MathUtils.lerp(camera.fov,aim?57:72,dt*10);camera.updateProjectionMatrix();
  }
- flash.intensity=now<flashTime?7:0;flashMesh.visible=now<flashTime;updateShadows();renderer.render(scene,camera)
+ flash.intensity=now<flashTime?7:0;flashMesh.visible=now<flashTime;updateShadows();renderFrame()
 }
 loop();
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);resizePostprocessing()});
