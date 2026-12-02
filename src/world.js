@@ -1,18 +1,36 @@
-import * as T from 'https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js';
+import * as T from 'three';
 import {scene} from './core.js';
-import {mat,wall,floor,ceil,trim} from './materials.js';
-const walls=[];function box(w,h,d,x,y,z,m,parent=scene){let o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}box(48,.2,48,0,-.1,0,floor);box(48,.2,48,0,3.25,0,ceil);function barrier(x,z,w,d){let wm=wall.clone();wm.map=wall.map.clone();wm.bumpMap=wall.bumpMap.clone();wm.map.repeat.set(Math.max(w,d)/1.2,2);wm.bumpMap.repeat.copy(wm.map.repeat);box(w,3.2,d,x,1.6,z,wm);box(w+.015,.11,d+.015,x,.055,z,trim);walls.push({x,z,w,d})}barrier(0,-23.8,48,.4);barrier(0,23.8,48,.4);barrier(-23.8,0,.4,48);barrier(23.8,0,.4,48);for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){if(i===0&&j===0)continue;let x=i*6,z=j*6;let n=((i*19+j*13+1000)%5);if(n<2)barrier(x,z,4.4,.24);else if(n<4)barrier(x,z,.24,4.4);else barrier(x,z,.8,.8)}
-const laminate=mat(0x9b8360,.58), legs=mat(0x55534b,.42,.35), edgeMat=mat(0x534732,.65);
-function table(x,z){
-  box(1.55,.055,.78,x,.76,z,laminate);
-  box(1.57,.025,.80,x,.73,z,edgeMat);
-  for(const dx of [-.68,.68])for(const dz of [-.31,.31])box(.045,.72,.045,x+dx,.36,z+dz,legs);
-  walls.push({x,z,w:1.55,d:.78});
-}
-table(2.3,-2.4);table(-3.1,2.5);
-const plate=mat(0xb8b4a2,.72), slot=mat(0x35352d,.85);
-for(const w of walls.slice(4,20)){
- if(w.w>2){box(.115,.075,.012,w.x,.33,w.z+w.d/2+.009,plate); for(const dx of [-.023,.023])box(.008,.026,.003,w.x+dx,.33,w.z+w.d/2+.017,slot);}
-}
-const aoCanvas=document.createElement('canvas');aoCanvas.width=128;aoCanvas.height=16;const ac=aoCanvas.getContext('2d');let ag=ac.createLinearGradient(0,0,0,16);ag.addColorStop(0,'rgba(27,20,10,.60)');ag.addColorStop(1,'rgba(27,20,10,0)');ac.fillStyle=ag;ac.fillRect(0,0,128,16);const aoTex=new T.CanvasTexture(aoCanvas);const aoMat=new T.MeshBasicMaterial({map:aoTex,transparent:true,depthWrite:false,side:T.DoubleSide});for(const w of walls.slice(0,-2)){for(const side of [-1,1]){let o=new T.Mesh(new T.PlaneGeometry(w.w,.52),aoMat);o.rotation.x=-Math.PI/2;o.rotation.z=side===1?Math.PI:0;o.position.set(w.x,.004,w.z+side*(w.d/2+.26));scene.add(o);let q=new T.Mesh(new T.PlaneGeometry(w.d,.52),aoMat);q.rotation.x=-Math.PI/2;q.rotation.z=side===1?Math.PI/2:-Math.PI/2;q.position.set(w.x+side*(w.w/2+.26),.005,w.z);scene.add(q)}}
-export { walls,box };
+import {mat,wall,floor,ceil} from './materials.js';
+export const walls=[], fixtures=[], cells=new Set();
+const size=2, origin=-22;
+const key=(x,z)=>x+','+z;
+function room(x,z,w,d){for(let i=x;i<x+w;i++)for(let j=z;j<z+d;j++)cells.add(key(i,j));}
+room(9,10,5,4);room(10,6,2,5);room(5,4,7,3);room(3,6,3,6);
+room(2,11,6,5);room(7,13,4,2);room(11,13,2,4);room(11,16,7,4);
+room(16,8,3,9);room(12,7,6,3);room(13,3,5,5);room(17,1,3,4);
+room(4,2,3,3);room(7,2,2,3);room(3,9,2,3);room(14,11,3,2);
+const center=i=>origin+i*size+size/2;
+export const spawnPoints=[...cells].map(k=>{const [i,j]=k.split(',').map(Number);return new T.Vector3(center(i),0,center(j))});
+export const exitPosition=new T.Vector3(center(19),0,center(1)-.72);
+export function box(w,h,d,x,y,z,m,parent=scene){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+const base=mat(0x494238,.68);
+function tiled(source,x,y){const m=source.clone();for(const name of ['map','bumpMap','roughnessMap'])if(source[name]){m[name]=source[name].clone();m[name].repeat.set(x,y);m[name].needsUpdate=true;}return m;}
+function barrier(x,z,w,d){const m=tiled(wall,Math.max(w,d)/1.2,2);box(w,3.12,d,x,1.56,z,m);box(w+.025,.105,d+.025,x,.0525,z,base);walls.push({x,z,w,d});}
+const floorMat=tiled(floor,1,1),ceilingMat=tiled(ceil,3,3);
+for(const k of cells){const [i,j]=k.split(',').map(Number),x=center(i),z=center(j);const f=box(2,.12,2,x,-.06,z,floorMat);f.castShadow=false;box(2,.1,2,x,3.17,z,ceilingMat);
+for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]])if(!cells.has(key(i+di,j+dj)))barrier(x+di,z+dj,di?.16:2.16,dj?.16:2.16);
+if((i+j)%3===0)fixtures.push(new T.Vector3(x,2.98,z));}
+const frame=mat(0x333b37,.44,.35), door=mat(0x46594f,.55,.12), inset=mat(0x18251f,.7);
+const ex=exitPosition.x,ez=exitPosition.z;
+box(1.27,2.32,.12,ex,1.16,ez,frame);
+box(1.12,2.19,.15,ex,1.095,ez+.07,door);
+box(.15,.43,.02,ex+.24,1.63,ez+.16,inset);
+box(.97,.09,.07,ex,1.02,ez+.18,frame);
+box(.04,.21,.1,ex+.42,1.02,ez+.19,frame);
+const sign=document.createElement('canvas');sign.width=512;sign.height=128;const ctx=sign.getContext('2d');ctx.fillStyle='#164f38';ctx.fillRect(0,0,512,128);ctx.fillStyle='#dcffe7';ctx.font='bold 76px sans-serif';ctx.textAlign='center';ctx.fillText('EXIT',256,91);const signMap=new T.CanvasTexture(sign);signMap.colorSpace=T.SRGBColorSpace;
+box(.85,.22,.08,ex,2.53,ez+.09,new T.MeshBasicMaterial({map:signMap}));
+const light=new T.PointLight(0x8bffc5,3,3);light.position.set(ex,2.5,ez+.35);scene.add(light);
+const laminate=mat(0x826e50,.68),metal=mat(0x676963,.48,.4);
+function desk(x,z){box(1.6,.055,.8,x,.75,z,laminate);for(const dx of [-.68,.68])for(const dz of [-.3,.3])box(.045,.72,.045,x+dx,.36,z+dz,metal);walls.push({x,z,w:1.6,d:.8});}
+desk(center(3),center(13));desk(center(14),center(17));
+export function walkable(x,z,r=.28){const i=Math.floor((x-origin)/size),j=Math.floor((z-origin)/size);return cells.has(key(i,j))&&!walls.some(w=>Math.abs(x-w.x)<w.w/2+r&&Math.abs(z-w.z)<w.d/2+r);}
