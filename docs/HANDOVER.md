@@ -3,3 +3,6 @@ Goal: single-player liminal-space FPS with immersive audiovisual feedback. Three
 
 ## v0.4 rendering experiment
 Added separate postprocessing module with GTAOPass and OutputPass, direct-render fallback, CDN import map and resize handling. Adjusted fixture shadows, ambient fill and procedural surface bump/roughness. Materials are still generated, not scanned. Browser/WebGL and Vite build have not been verified. Next: test render path, fix any compatibility errors, introduce licensed scanned textures and believable furniture. No gameplay changes intended.
+
+## v0.5 survival slice
+Added survival.js with five randomized fictional entities, simple patrol/pursuit, line-of-sight collision checks, health damage, four ammunition pickups, randomized green exit, and win/loss retry. Starting ammunition 12 loaded + 24 spare; pickups add 12. Existing controls preserved. Enemy and supply models are procedural placeholders; no external weapon/hand assets or recorded audio yet. No navmesh; enemies may get stuck. Browser playtesting and balancing pending. Map geometry remains fixed.
