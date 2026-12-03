@@ -9,3 +9,6 @@ Added survival.js with five randomized fictional entities, simple patrol/pursuit
 
 ## Rebuild 001 (experimental branch, not production)
 Replace the rectangular arena with a union of explicitly authored connected rooms and corridors; collision/spawn coordinates share the layout. Exit is a fixed framed door at the terminal wall, interaction via E. Lights align to actual ceiling cells; some fixtures are unlit. Existing survival loop retained. Gun, enemies, surfaces and audio remain procedural placeholders. No scanned assets or baked GI introduced; browser rendering, collision and balance require verification. Do not merge until playtested.
+
+## v0.6.0 DEV BUILD
+Public playtest candidate: connected rooms, fixed exit with E interaction, static local lighting instead of camera-dependent relocation, enemy hit tilt and persistent fall pose, persistent version label. Static lights currently have no dynamic shadows; GTAO remains. Models and game progression remain placeholders. Browser verification pending.
