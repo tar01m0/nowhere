@@ -1,0 +1,30 @@
+:root { color-scheme: dark; font-family: system-ui, "Yu Gothic", sans-serif; background:#17150e; color:#e8d9b9; }
+* { box-sizing:border-box; }
+body { margin:0; }
+[hidden] { display:none!important; }
+#stage, #stage canvas, #glass, #weapon-layer, #phone-cut, #wash { position:fixed; inset:0; }
+#stage canvas { display:block; }
+#glass, #weapon-layer, #phone-cut, #wash, #prompt, #build-tag { pointer-events:none; }
+#glass { box-shadow:inset 0 0 10vw #09070291; background:radial-gradient(ellipse at 50% 44%, transparent 33%, #0d0a0470 100%); z-index:2; }
+#weapon-layer { overflow:hidden; z-index:1; }
+#view-hand { position:absolute; width:min(56vw, 86vh); max-width:none; right:-2.7vw; bottom:-11vh; transform:translate3d(var(--drift-x, 0px), var(--drift-y, 0px),0) rotate(var(--roll, 0deg)); transform-origin:80% 90%; user-select:none; }
+#flash-image { position:absolute; right:17.5vw; bottom:29vh; width:17vh; height:17vh; border-radius:50%; background:radial-gradient(ellipse, #fff0bd91 0%, #ed953337 32%, transparent 64%); opacity:0; }
+#phone-cut { z-index:3; background:#090b08; opacity:0; }
+#wash { z-index:2; opacity:0; background:radial-gradient(ellipse at center, transparent 46%, #492512c8 100%); }
+#prompt { position:fixed; left:0; right:0; bottom:15vh; margin:0; text-align:center; z-index:4; font-size:clamp(13px, 1.7vw, 17px); text-shadow:0 1px 4px #111; }
+#prompt kbd { font-family:inherit; color:#fff5dc; margin-right:.65em; }
+#build-tag { position:fixed; right:15px; bottom:12px; z-index:7; font:11px ui-monospace, monospace; color:#d1c6a7; text-shadow:0 1px 3px #111; }
+#panel { position:fixed; z-index:5; inset:0; display:grid; align-items:end; padding:clamp(22px,8vw,144px); background:linear-gradient(90deg,#0d0b07ec,#0d0b075c 56%,#0d0b0730); }
+#panel section { width:min(520px,100%); }
+#panel h1 { font-weight:500; font-size:clamp(2.5rem,7vw,6.3rem); margin:0 0 .25em; line-height:1; letter-spacing:.025em; }
+#panel p { line-height:1.65; margin:0 0 1.1rem; max-width:32em; }
+#panel .controls { color:#c1b699; font-size:.84rem; }
+button { padding:.73rem 1.35rem; background:#c7b58d; color:#1a150d; border:1px solid #decfa9; font:inherit; cursor:pointer; }
+button:disabled { opacity:.64; cursor:wait; }
+a { color:#c9bc9a; font-size:.88rem; margin-left:1rem; }
+a:focus-visible, button:focus-visible { outline:2px solid #fff2ca; outline-offset:4px; }
+@media (max-width:600px) {
+  #view-hand { width:83vw; bottom:-3vh; right:-8vw; }
+  #panel { padding:28px 22px 52px; }
+  a { display:inline-block; margin-top:12px; }
+}

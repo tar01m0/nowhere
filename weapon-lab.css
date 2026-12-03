@@ -1,0 +1,16 @@
+.actions { display: grid; gap: 5px; }
+.actions button { text-align: left; }
+.actions kbd { float: right; color: #d4c48a; }
+.keys { color: #c8c5b9; font-size: 12px; }
+#enter-range { margin-top: 16px; }
+#damage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  background: radial-gradient(ellipse, transparent 35%, #ef302bab 100%);
+  pointer-events: none;
+}
+#viewport canvas { touch-action: none; } #viewport canvas:focus { outline: none; }
+.policy{margin-top:12px}#angle-label{margin-top:10px}#angle-label[hidden]{display:none}#enter-range:disabled{opacity:.55;cursor:default}
+#rounds-label{margin-top:10px}#rounds-label[hidden]{display:none}

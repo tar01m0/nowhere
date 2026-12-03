@@ -1,1 +1,15 @@
-{"name":"nowhere","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build"},"devDependencies":{"vite":"^6.0.0"}}
+{
+  "name": "nowhere",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  },
+  "dependencies": {
+    "three": "0.175.0"
+  }
+}

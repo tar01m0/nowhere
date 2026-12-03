@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Weapon Lab | NOWHERE</title>
+  <link rel="stylesheet" href="./lighting-lab.css">
+  <link rel="stylesheet" href="./weapon-lab.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js"}}
+  </script>
+</head>
+<body>
+  <main>
+    <aside>
+      <a href="./index.html">← NOWHERE</a>
+      <h1>Weapon Lab</h1>
+      <label>表示
+        <select id="display-mode">
+          <option value="range">射撃場</option>
+          <option value="weapon">銃の近接表示</option>
+          <option value="magazine">弾倉の近接表示</option>
+          <option value="cartridge">弾と空薬莢の近接表示</option>
+        </select>
+      </label>
+      <label id="angle-label" hidden>回転
+        <input id="display-angle" type="range" min="-180" max="180" step="1" value="-62">
+      </label>
+      <label id="rounds-label" hidden>検証用の残弾 <output id="rounds-output" for="display-rounds">12</output>
+        <input id="display-rounds" type="range" min="0" max="12" step="1" value="12">
+      </label>
+      <div id="range-tools">
+      <label class="policy">交換した弾倉
+        <select id="magazine-policy">
+          <option value="discard">廃棄する</option>
+          <option value="keep">残弾ごと保管する</option>
+        </select>
+      </label>
+      <button type="button" id="enter-range">視点操作を開始</button>
+      <p class="keys">ドラッグで視点・クリックで射撃。視点操作開始後はマウスと A・D で移動、Esc で解除。</p>
+      <div class="actions">
+        <button type="button" data-action="fire">射撃 <kbd>Space</kbd></button>
+        <button type="button" data-action="reload">弾倉交換 <kbd>R</kbd></button>
+        <button type="button" data-action="inspect">弾倉を見る・戻す <kbd>V</kbd></button>
+        <button type="button" data-action="jam">ジャムを発生 <kbd>J</kbd></button>
+        <button type="button" data-action="cycle">スライド操作 <kbd>中クリック / G</kbd></button>
+        <button type="button" data-action="hurt">被弾を試す <kbd>H</kbd></button>
+        <button type="button" data-action="heavy-hit">重い被弾を試す</button>
+        <button type="button" data-action="reset">武器と標的をリセット</button>
+      </div>
+      </div>
+      <p id="status" role="status">読み込み中…</p>
+    </aside>
+    <section id="viewport" aria-label="武器の操作プレビュー">
+      <div id="damage" aria-hidden="true"></div>
+    </section>
+  </main>
+  <div id="build-version">NOWHERE v0.13.0 · DEV BUILD</div>
+  <script type="module">
+    import('./src/weapon-lab/main.js').catch(error => {
+      console.error(error);
+      document.querySelector('#status').textContent = '描画を開始できません。WebGL 2 を確認してください。';
+    });
+  </script>
+</body>
+</html>

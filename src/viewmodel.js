@@ -1,7 +1,17 @@
-import * as T from 'https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js';
-import {camera} from './core.js';
-import {box} from './world.js';
-import {mat} from './materials.js';
-// Stylized fictional viewmodel, separate from world geometry.
-const gun=new T.Group();camera.add(gun);let steel=mat(0x282b2c,.35,.7),dark=mat(0x161919,.65,.25),edge=mat(0x44494a,.4,.6),skin=mat(0x5b5245,.9);box(.16,.15,.48,0,0,-.11,steel,gun);box(.145,.07,.40,0,-.09,-.09,dark,gun);let grip=box(.12,.27,.16,0,-.20,.045,dark,gun);grip.rotation.x=-.2;box(.13,.04,.23,0,-.15,-.07,edge,gun);box(.025,.045,.04,0,.095,-.32,dark,gun);box(.035,.04,.04,-.055,.095,.09,dark,gun);box(.035,.04,.04,.055,.095,.09,dark,gun);box(.1,.12,.05,0,-.005,-.36,dark,gun);let hand=box(.17,.22,.17,.015,-.22,.08,skin,gun);hand.rotation.x=-.3;let arm=box(.17,.17,.5,.035,-.29,.32,dark,gun);arm.rotation.x=.25;gun.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});const flash=new T.PointLight(0xffaa44,0,5);flash.position.set(0,.02,-.44);gun.add(flash);let flashMesh=new T.Mesh(new T.SphereGeometry(.09,7,6),new T.MeshBasicMaterial({color:0xffe29a}));flashMesh.position.copy(flash.position);gun.add(flashMesh);flashMesh.visible=false;
-export { gun,flash,flashMesh };
+import * as THREE from 'three';
+import { camera } from './core.js';
+import { createWeaponModel } from './weapon-model.js';
+
+const { root: gun, magazine, setRounds, supportHand, flash, slide, casePort, art } = createWeaponModel(camera);
+gun.position.set(.25, -.24, -.59);
+
+const flashMesh = new THREE.Mesh(
+  new THREE.IcosahedronGeometry(.058),
+  new THREE.MeshBasicMaterial({ color: 0xffd69c })
+);
+flashMesh.position.copy(flash.position);
+flashMesh.scale.set(.68, .68, 1.75);
+flashMesh.visible = false;
+gun.add(flashMesh);
+
+export { gun, magazine, setRounds, supportHand, flash, slide, casePort, art, flashMesh };

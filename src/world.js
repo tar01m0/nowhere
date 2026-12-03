@@ -1,36 +1,186 @@
-import * as T from 'three';
-import {scene} from './core.js';
-import {mat,wall,floor,ceil} from './materials.js';
-export const walls=[], fixtures=[], cells=new Set();
-const size=2, origin=-22;
-const key=(x,z)=>x+','+z;
-function room(x,z,w,d){for(let i=x;i<x+w;i++)for(let j=z;j<z+d;j++)cells.add(key(i,j));}
-room(9,10,5,4);room(10,6,2,5);room(5,4,7,3);room(3,6,3,6);
-room(2,11,6,5);room(7,13,4,2);room(11,13,2,4);room(11,16,7,4);
-room(16,8,3,9);room(12,7,6,3);room(13,3,5,5);room(17,1,3,4);
-room(4,2,3,3);room(7,2,2,3);room(3,9,2,3);room(14,11,3,2);
-const center=i=>origin+i*size+size/2;
-export const spawnPoints=[...cells].map(k=>{const [i,j]=k.split(',').map(Number);return new T.Vector3(center(i),0,center(j))});
-export const exitPosition=new T.Vector3(center(19),0,center(1)-.72);
-export function box(w,h,d,x,y,z,m,parent=scene){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
-const base=mat(0x494238,.68);
-function tiled(source,x,y){const m=source.clone();for(const name of ['map','bumpMap','roughnessMap'])if(source[name]){m[name]=source[name].clone();m[name].repeat.set(x,y);m[name].needsUpdate=true;}return m;}
-function barrier(x,z,w,d){const m=tiled(wall,Math.max(w,d)/1.2,2);box(w,3.12,d,x,1.56,z,m);box(w+.025,.105,d+.025,x,.0525,z,base);walls.push({x,z,w,d});}
-const floorMat=tiled(floor,1,1),ceilingMat=tiled(ceil,3,3);
-for(const k of cells){const [i,j]=k.split(',').map(Number),x=center(i),z=center(j);const f=box(2,.12,2,x,-.06,z,floorMat);f.castShadow=false;box(2,.1,2,x,3.17,z,ceilingMat);
-for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]])if(!cells.has(key(i+di,j+dj)))barrier(x+di,z+dj,di?.16:2.16,dj?.16:2.16);
-if((i+j)%3===0)fixtures.push(new T.Vector3(x,2.98,z));}
-const frame=mat(0x333b37,.44,.35), door=mat(0x46594f,.55,.12), inset=mat(0x18251f,.7);
-const ex=exitPosition.x,ez=exitPosition.z;
-box(1.27,2.32,.12,ex,1.16,ez,frame);
-box(1.12,2.19,.15,ex,1.095,ez+.07,door);
-box(.15,.43,.02,ex+.24,1.63,ez+.16,inset);
-box(.97,.09,.07,ex,1.02,ez+.18,frame);
-box(.04,.21,.1,ex+.42,1.02,ez+.19,frame);
-const sign=document.createElement('canvas');sign.width=512;sign.height=128;const ctx=sign.getContext('2d');ctx.fillStyle='#164f38';ctx.fillRect(0,0,512,128);ctx.fillStyle='#dcffe7';ctx.font='bold 76px sans-serif';ctx.textAlign='center';ctx.fillText('EXIT',256,91);const signMap=new T.CanvasTexture(sign);signMap.colorSpace=T.SRGBColorSpace;
-box(.85,.22,.08,ex,2.53,ez+.09,new T.MeshBasicMaterial({map:signMap}));
-const light=new T.PointLight(0x8bffc5,3,3);light.position.set(ex,2.5,ez+.35);scene.add(light);
-const laminate=mat(0x826e50,.68),metal=mat(0x676963,.48,.4);
-function desk(x,z){box(1.6,.055,.8,x,.75,z,laminate);for(const dx of [-.68,.68])for(const dz of [-.3,.3])box(.045,.72,.045,x+dx,.36,z+dz,metal);walls.push({x,z,w:1.6,d:.8});}
-desk(center(3),center(13));desk(center(14),center(17));
-export function walkable(x,z,r=.28){const i=Math.floor((x-origin)/size),j=Math.floor((z-origin)/size);return cells.has(key(i,j))&&!walls.some(w=>Math.abs(x-w.x)<w.w/2+r&&Math.abs(z-w.z)<w.d/2+r);}
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { scene } from './core.js';
+import { createPayphone } from './payphone.js';
+import { CELL, areas, cellAt, cellKey, worldX, worldZ } from './stage-layout.js';
+import { floors, wallsByArea, buildMaterials as m } from './stage-surfaces.js';
+import { makeExpedition } from './expedition-layout.js';
+
+export const walls = [];
+const seedValue = new URL(location.href).searchParams.get('seed');
+export const seed = seedValue && /^\d{1,10}$/.test(seedValue)
+  ? Number(seedValue) >>> 0 : crypto.getRandomValues(new Uint32Array(1))[0];
+export const runMap = makeExpedition(seed);
+const layout = runMap.cells;
+const half = CELL / 2;
+export const worldLocation = ({ x, z }) => new THREE.Vector3(worldX(x), 0, worldZ(z));
+export const playerStart = worldLocation(runMap.player);
+export const phonePosition = worldLocation(runMap.phone);
+export const phoneAccess = phonePosition.clone().add(new THREE.Vector3(0, 0, .57));
+export const coverStations = runMap.cover.map(item => ({
+  ...item, x: worldX(item.x), z: worldZ(item.z),
+}));
+const batches = new Map();
+
+function handBox(w, h, d, x, y, z, material, parent = scene) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+export { handBox as box };
+
+function architecture(w, h, d, x, y, z, material) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const uv = geo.getAttribute('uv');
+  geo.translate(x, y, z);
+  const positions = geo.getAttribute('position');
+  const normals = geo.getAttribute('normal');
+  for (let i = 0; i < positions.count; i++) {
+    const nx = normals.getX(i), nz = normals.getZ(i);
+    // Project vertical faces in world space so a post and adjacent wall share their texture.
+    if (nx || nz) {
+      uv.setXY(i, (nz * positions.getX(i) - nx * positions.getZ(i)) / CELL, positions.getY(i) / CELL);
+    } else {
+      uv.setXY(i, uv.getX(i) * w / CELL, uv.getY(i) * d / CELL);
+    }
+  }
+  if (!batches.has(material)) batches.set(material, []);
+  batches.get(material).push(geo);
+}
+
+const wallWidth = .15;
+const trimWidth = wallWidth + .023;
+const junctions = new Map();
+
+function wallSegment(x, z, alongZ, bottom, top, material, band) {
+  const span = CELL - wallWidth;
+  architecture(alongZ ? wallWidth : span, top - bottom, alongZ ? span : wallWidth,
+    x, (bottom + top) / 2, z, material);
+  if (bottom === 0) {
+    walls.push({ x, z, w: alongZ ? wallWidth : CELL + wallWidth, d: alongZ ? CELL + wallWidth : wallWidth });
+    const trimSpan = CELL - trimWidth;
+    architecture(alongZ ? trimWidth : trimSpan, .09, alongZ ? trimSpan : trimWidth, x, .045, z, m.rubber);
+    if (band) {
+      const bandWidth = wallWidth + .02;
+      const bandSpan = CELL - bandWidth;
+      architecture(alongZ ? bandWidth : bandSpan, .15, alongZ ? bandSpan : bandWidth, x, 1.05, z, band);
+    }
+  }
+  for (const end of [-half, half]) {
+    const px = x + (alongZ ? 0 : end), pz = z + (alongZ ? end : 0);
+    const key = cellKey(Math.round(px * 2 / CELL), Math.round(pz * 2 / CELL));
+    if (!junctions.has(key)) junctions.set(key, { x: px, z: pz, segments: [] });
+    junctions.get(key).segments.push({ bottom, top, material, band });
+  }
+}
+
+for (const cell of layout.values()) {
+  const { height, floor, wall, ceiling } = areas[cell.area];
+  const x = worldX(cell.x), z = worldZ(cell.z);
+  architecture(CELL, .12, CELL, x, -.06, z, floors[floor]);
+  architecture(CELL, .13, CELL, x, height + .065, z, m[ceiling]);
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const neighbor = layout.get(cellKey(cell.x + dx, cell.z + dz));
+    const bx = x + dx * half, bz = z + dz * half;
+    if (!neighbor) {
+      const band = cell.area === 'hall' ? m.enamel : cell.area === 'service' ? m.stripe : null;
+      wallSegment(bx, bz, Boolean(dx), 0, height, wallsByArea[wall], band);
+    } else {
+      const lower = areas[neighbor.area].height;
+      if (height > lower) wallSegment(bx, bz, Boolean(dx), lower, height, wallsByArea[wall]);
+    }
+  }
+}
+
+// Adjacent walls meet at one shared post, so no two textured faces lie on the same plane.
+for (const { x, z, segments } of junctions.values()) {
+  const levels = [...new Set(segments.flatMap(({ bottom, top }) => [bottom, top]))].sort((a, b) => a - b);
+  for (let i = 1; i < levels.length; i++) {
+    const low = levels[i - 1], high = levels[i];
+    const segment = segments.find(({ bottom, top }) => bottom <= low && top >= high);
+    if (segment) architecture(wallWidth, high - low, wallWidth, x, (low + high) / 2, z, segment.material);
+  }
+  if (segments.some(({ bottom }) => bottom === 0)) architecture(trimWidth, .09, trimWidth, x, .045, z, m.rubber);
+  const band = segments.find(segment => segment.band)?.band;
+  if (band) architecture(wallWidth + .02, .15, wallWidth + .02, x, 1.05, z, band);
+}
+
+function structure(w, h, d, column, row, material, bottom = 0, block = true) {
+  const x = worldX(column), z = worldZ(row);
+  architecture(w, h, d, x, bottom + h / 2, z, material);
+  if (block) walls.push({ x, z, w, d });
+}
+for (const item of runMap.cover) {
+  const material = item.room % 3 ? m.enamel : m.steel;
+  structure(item.w, item.h, item.d, item.x, item.z, material);
+  structure(item.w + .04, .073, item.d + .045, item.x, item.z, m.rail, item.h - .064, false);
+  for (const height of [.28, .60, .92]) {
+    structure(item.w * .47, .036, .022, item.x, item.z + (item.d * .5 + .014) / CELL, m.rail, height, false);
+  }
+}
+const booth = runMap.phone;
+architecture(1.44, .066, 1.74, worldX(booth.x), .035, worldZ(booth.z + .44), m.rubber);
+
+for (const [material, pieces] of batches) {
+  const geometry = mergeGeometries(pieces);
+  for (const piece of pieces) piece.dispose();
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.receiveShadow = true;
+  mesh.castShadow = !Object.values(floors).includes(material);
+  scene.add(mesh);
+}
+batches.clear();
+
+const payphone = createPayphone(phonePosition, handBox);
+scene.add(payphone.receiver, payphone.cable, payphone.point);
+walls.push({ x: phonePosition.x, z: phonePosition.z + .12, w: .65, d: .34 });
+export function liftReceiver() {
+  payphone.receiver.position.x += .18;
+  payphone.receiver.position.z += .16;
+  payphone.receiver.rotation.z = -.44;
+}
+
+function sign(column, row, y, width, title, subtitle, accent, yaw = 0) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 768;
+  canvas.height = 224;
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#202624';
+  g.fillRect(0, 0, 768, 224);
+  g.fillStyle = accent;
+  g.fillRect(0, 0, 22, 224);
+  g.fillStyle = '#f0ead9';
+  g.font = 'bold 78px sans-serif';
+  g.fillText(title, 56, 105);
+  g.fillStyle = accent;
+  g.font = 'bold 43px monospace';
+  g.fillText(subtitle, 57, 166);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, width * 224 / 768),
+    new THREE.MeshBasicMaterial({ map, toneMapped: false }));
+  mesh.position.set(worldX(column), y, worldZ(row));
+  mesh.rotation.y = yaw;
+  scene.add(mesh);
+}
+sign(booth.x, booth.z + .05, 2.53, 1.45, '公衆電話', 'LINE 04', '#a0c9a7');
+for (const room of runMap.rooms) {
+  if (room.id === runMap.exitRoom) continue;
+  const next = room.distance > 4 && room.id % 3 === 0;
+  if (next || room.id === runMap.startRoom) {
+    const side = room.id === runMap.startRoom ? '-S' : '-R';
+    sign(room.x - .83, room.z - .67, 2.15, 1.10, String(room.id + 1).padStart(2, '0') + side,
+      'SERVICE  /  LEVEL 0', '#c5b48a');
+  }
+}
+
+export function walkable(x, z, radius = .28) {
+  return layout.has(cellAt(x, z)) && !walls.some(wall =>
+    Math.abs(x - wall.x) < wall.w / 2 + radius && Math.abs(z - wall.z) < wall.d / 2 + radius);
+}
+
+export function zoneAt(x, z) {
+  return layout.get(cellAt(x, z))?.area ?? 'passage';
+}

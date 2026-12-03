@@ -1,17 +1,25 @@
-import * as T from 'three';
-import {scene,camera} from './core.js';
-import {box,fixtures} from './world.js';
-import {mat} from './materials.js';
-scene.add(new T.HemisphereLight(0xe0decf,0x77664a,.48));
-const housing=mat(0xaaa79b,.62,.15), trim=mat(0x55554e,.7), diffuser=new T.MeshStandardMaterial({color:0xf4f2dc,emissive:0xfff3da,emissiveIntensity:2.6});
-const dim=new T.MeshStandardMaterial({color:0x7e7c6f,roughness:.8});
-const working=fixtures.filter((p,i)=>{
-  const on=i%11!==7;
-  const f=box(1.24,.08,.58,p.x,3.075,p.z,housing);f.castShadow=false;
-  const panel=box(1.12,.035,.48,p.x,3.02,p.z,on?diffuser:dim);panel.castShadow=false;
-  for(const x of [-.58,.58]){const e=box(.035,.045,.52,p.x+x,3.015,p.z,trim);e.castShadow=false;}
-  return on;
-});
-// Fixed fixture positions: no light teleportation as the player moves.
-for(const p of working){const l=new T.PointLight(0xfff1d7,12,5,2);l.position.copy(p);scene.add(l);}
-export function updateShadows(){}
+import * as THREE from 'three';
+import { scene } from './core.js';
+import { box, runMap } from './world.js';
+import { worldX, worldZ, areas } from './stage-layout.js';
+import { buildMaterials as m } from './stage-surfaces.js';
+
+scene.background.setHex(0x211c13);
+scene.fog.color.copy(scene.background);
+scene.fog.density = .029;
+scene.add(new THREE.HemisphereLight(0xe2dbc1, 0x65543b, .44));
+const dark = new THREE.MeshBasicMaterial({ color: 0x36362c });
+const amber = new THREE.MeshBasicMaterial({ color: 0xf9e6bf });
+const green = new THREE.MeshBasicMaterial({ color: 0xb2dbbd });
+for (const fitting of runMap.fixtures) {
+  const x = worldX(fitting.x), z = worldZ(fitting.z), y = areas[fitting.area].height - .06;
+  const exit = fitting.id === runMap.exitRoom;
+  const body = box(1.38, .07, .45, x, y, z, m.steel);
+  body.castShadow = false;
+  const bulb = box(1.22, .014, .363, x, y - .041, z, fitting.live ? (exit ? green : amber) : dark);
+  bulb.castShadow = false;
+  if (!fitting.live) continue;
+  const light = new THREE.PointLight(exit ? 0xb9dfb7 : 0xffe6b8, exit ? 19 : 17.5, 8.1, 2);
+  light.position.set(x, y - .15, z);
+  scene.add(light);
+}
