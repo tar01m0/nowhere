@@ -1,13 +1,13 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js';
 import {scene,camera,renderer} from './core.js';
 import {renderFrame,resizePostprocessing} from './postprocessing.js';
-import {walls} from './world.js';
+import {walkable} from './world.js';
 import {updateShadows} from './lighting.js';
 import {gun,flash,flashMesh} from './viewmodel.js';
 import {initAudio,sound} from './audio.js';
-import {run,hitEntity,alertEntities,updateSurvival} from './survival.js';
+import {run,hitEntity,alertEntities,updateSurvival,tryExit} from './survival.js';
 let keys={},yaw=0,pitch=0,active=false,aim=false,rounds=12,heat=0,jam=false,action='',until=0,kick=0,flashTime=0,step=0;
-camera.position.set(0,1.65,2);
+camera.position.set(1,1.65,3);
 const hint=document.querySelector('#hint'),menu=document.querySelector('#menu');
 function msg(s){hint.textContent=s;setTimeout(()=>{if(hint.textContent===s)hint.textContent=''},1700)}
 function begin(a,ms){if(action)return;action=a;until=performance.now()+ms;sound(.15,.13,3500)}
@@ -25,12 +25,12 @@ document.querySelector('#start').onclick=()=>{initAudio();renderer.domElement.re
 document.addEventListener('pointerlockchange',()=>{active=document.pointerLockElement===renderer.domElement;menu.style.display=active?'none':'grid';keys={};aim=false});
 document.addEventListener('pointerlockerror',()=>document.querySelector('#error').textContent='ポインターロックを許可してください。');
 document.addEventListener('mousemove',e=>{if(active){yaw-=e.movementX*.002;pitch=T.MathUtils.clamp(pitch-e.movementY*.002,-1.4,1.4)}});
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(!active||e.repeat)return;if(e.code==='KeyR'&&run.reserve>0&&rounds<12)begin('reload',1050);if(e.code==='KeyF')begin('recover',650);if(e.code==='KeyV'){begin('inspect',1200);msg('残弾の確認：'+rounds+' / 12 ・予備 '+run.reserve)}});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(!active||e.repeat)return;if(e.code==='KeyR'&&run.reserve>0&&rounds<12)begin('reload',1050);if(e.code==='KeyF')begin('recover',650);if(e.code==='KeyE')tryExit();if(e.code==='KeyV'){begin('inspect',1200);msg('残弾の確認：'+rounds+' / 12 ・予備 '+run.reserve)}});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 document.addEventListener('mousedown',e=>{if(e.button===0)fire();if(e.button===2)aim=true});
 document.addEventListener('mouseup',e=>{if(e.button===2)aim=false});
 document.addEventListener('contextmenu',e=>e.preventDefault());
-function valid(x,z){return !walls.some(w=>Math.abs(x-w.x)<w.w/2+.28&&Math.abs(z-w.z)<w.d/2+.28)}
+const valid=(x,z)=>walkable(x,z);
 let clock=new T.Clock();
 function loop(){
  requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.05),now=performance.now();
