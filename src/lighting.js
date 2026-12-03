@@ -12,13 +12,6 @@ const working=fixtures.filter((p,i)=>{
   for(const x of [-.58,.58]){const e=box(.035,.045,.52,p.x+x,3.015,p.z,trim);e.castShadow=false;}
   return on;
 });
-const lights=Array.from({length:5},()=>{
- const l=new T.SpotLight(0xfff1d7,57,9,1.34,.65,2);l.castShadow=true;l.shadow.mapSize.set(1024,1024);l.shadow.camera.near=.12;l.shadow.camera.far=9;l.shadow.normalBias=.025;l.shadow.bias=-.0001;scene.add(l,l.target);return l;
-});
-let last='';
-export function updateShadows(){
- const cell=Math.floor(camera.position.x)+':'+Math.floor(camera.position.z);
- if(cell===last)return;last=cell;
- const nearest=[...working].sort((a,b)=>a.distanceToSquared(camera.position)-b.distanceToSquared(camera.position));
- lights.forEach((l,i)=>{const p=nearest[i];l.position.copy(p);l.target.position.set(p.x,0,p.z);});
-}
+// Fixed fixture positions: no light teleportation as the player moves.
+for(const p of working){const l=new T.PointLight(0xfff1d7,12,5,2);l.position.copy(p);scene.add(l);}
+export function updateShadows(){}
